@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "baseUrl": ".",
     "noUnusedParameters": true,
     "strictNullChecks":true,
     "lib": [ "dom", "es2020" ],
