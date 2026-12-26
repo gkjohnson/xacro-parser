@@ -631,6 +631,42 @@ describe( 'XacroLoader', () => {
 
 	describe( 'expressions', () => {
 
+		it( 'should evaluate Python exponentiation in macro inertia expressions.', () => new Promise( ( resolve, reject ) => {
+
+			const content =
+				`<?xml version="1.0"?>
+				<robot name="test_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+					<xacro:macro name="box_inertial" params="m x y z">
+						<inertial>
+							<mass value="\${m}"/>
+							<inertia
+								ixx="\${m*(z**2+y**2)/12}" ixy="0" ixz="0"
+								iyy="\${m*(z**2+x**2)/12}" iyz="0"
+								izz="\${m*(x**2+y**2)/12}"/>
+						</inertial>
+					</xacro:macro>
+					<link name="base_link">
+						<xacro:box_inertial m="\${2.0}" x="\${0.36}" y="\${0.26}" z="\${0.12}"/>
+					</link>
+					<result literal="\${'a**b' + 'c'}"/>
+				</robot>`;
+			const loader = new XacroLoader();
+			loader.parse(
+				content, res => {
+
+					const inertia = res.querySelector( 'inertia' );
+					expect( Number( inertia.getAttribute( 'ixx' ) ) ).toBeCloseTo( 0.013666666666666667, 14 );
+					expect( Number( inertia.getAttribute( 'iyy' ) ) ).toBeCloseTo( 0.024, 14 );
+					expect( Number( inertia.getAttribute( 'izz' ) ) ).toBeCloseTo( 0.03286666666666667, 14 );
+					expect( res.querySelector( 'result' ).getAttribute( 'literal' ) ).toEqual( 'a**bc' );
+					resolve();
+
+				},
+				reject,
+			);
+
+		} ) );
+
 		it( 'should evaluate basic expressions.', () => new Promise( ( resolve, reject ) => {
 
 			const content =
