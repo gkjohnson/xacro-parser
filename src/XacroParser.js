@@ -369,15 +369,29 @@ export class XacroParser {
 		// Evaluate the given node as a macro
 		async function evaluateMacro( node, properties, macros, resultsList ) {
 
-			// Find the macro
-			const macroName = node.tagName.replace( /^xacro:/, '' );
-			const macro = macros[ macroName ];
+			// As in ROS Melodic, an explicitly defined "call" macro takes precedence.
+			const dynamicCall = node.tagName === 'xacro:call' && ! macros.call;
+			let macroName = node.tagName.replace( /^xacro:/, '' );
+			if ( dynamicCall ) {
 
-			if ( ! macro ) {
+				const name = node.getAttribute( 'macro' );
+				if ( ! name ) {
+
+					throw new Error( 'XacroParser: xacro:call requires a "macro" attribute' );
+
+				}
+
+				macroName = evaluateAttribute( name, properties, true );
+
+			}
+
+			if ( ! Object.prototype.hasOwnProperty.call( macros, macroName ) ) {
 
 				throw new Error( `XacroParser: Cannot find macro "${ macroName }"` );
 
 			}
+
+			const macro = macros[ macroName ];
 
 			// Copy the properties and macros so we can modify them with
 			// macro input fields and local macro definitions.
@@ -400,7 +414,8 @@ export class XacroParser {
 			for ( const p in macro.params ) {
 
 				const param = macro.params[ p ];
-				if ( node.hasAttribute( p ) ) {
+				// The selector is not an argument. Keep the node intact for repeated calls.
+				if ( node.hasAttribute( p ) && ! ( dynamicCall && p === 'macro' ) ) {
 
 					properties[ p ] = evaluateAttribute( node.getAttribute( p ), ogProperties );
 
@@ -749,8 +764,6 @@ export class XacroParser {
 					throw new Error( `XacroParser: ${ tagName } tags not supported.` );
 				default: {
 
-					// TODO: check if there's a 'call' attribute here which indicates that
-					// a macro should be invoked?
 					if ( /^xacro:/.test( tagName ) || tagName in macros ) {
 
 						removeEndCommentsFromArray( resultsList );

@@ -1014,6 +1014,69 @@ describe( 'Basic Xacro Tests', () => {
 		} ),
 	);
 
+	it( 'test_dynamic_macro_names', async() =>
+		runXacro(
+			`<a xmlns:xacro="http://www.ros.org/wiki/xacro">
+                <xacro:macro name="left"><l/></xacro:macro>
+                <xacro:macro name="right"><r/></xacro:macro>
+                <xacro:macro name="select" params="side">
+                    <xacro:call macro="\${side}"/>
+                </xacro:macro>
+                <xacro:select side="left"/>
+                <xacro:select side="right"/>
+            </a>`,
+			res => {
+
+				expect( res ).toEqual( '<a><l/><r/></a>' );
+
+			},
+		),
+	);
+
+	it( 'test_dynamic_macro_params', async() =>
+		runXacro(
+			`<a xmlns:xacro="http://www.ros.org/wiki/xacro">
+                <xacro:macro name="wrap" params="name macro:=default *block">
+                    <link name="\${name}" value="\${macro}"><xacro:insert_block name="block"/></link>
+                </xacro:macro>
+                <xacro:call macro="wrap" name="arm"><child/></xacro:call>
+            </a>`,
+			res => {
+
+				expect( res ).toEqual( '<a><link name="arm" value="default"><child/></link></a>' );
+
+			},
+		),
+	);
+
+	it( 'test_dynamic_macro_name_clash', async() =>
+		runXacro(
+			`<a xmlns:xacro="http://www.ros.org/wiki/xacro">
+                <xacro:macro name="call" params="macro"><legacy value="\${macro}"/></xacro:macro>
+                <xacro:call macro="value"/>
+            </a>`,
+			res => {
+
+				expect( res ).toEqual( '<a><legacy value="value"/></a>' );
+
+			},
+		),
+	);
+
+	it( 'test_dynamic_macro_undefined', async() => {
+
+		const input = `<a xmlns:xacro="http://www.ros.org/wiki/xacro"><xacro:call macro="missing"/></a>`;
+		await expect( runXacro( input, () => {} ) ).rejects.toThrow( 'Cannot find macro "missing"' );
+
+	} );
+
+	it( 'test_dynamic_macro_missing_attribute', async() => {
+
+		const input = `<a xmlns:xacro="http://www.ros.org/wiki/xacro"><xacro:call/></a>`;
+		await expect( runXacro( input, () => {} ) ).rejects.toThrow( 'xacro:call requires a "macro" attribute' );
+
+	} );
+
 	it( 'test_macro_name_with_colon', async() =>
 		runXacro(
 			`<a xmlns:xacro="http://www.ros.org/wiki/xacro">
