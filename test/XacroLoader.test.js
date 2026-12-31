@@ -588,7 +588,41 @@ describe( 'XacroLoader', () => {
 
 		} ) );
 
-		it.todo( 'should support pass through arguments with defaults using the :=^|val notation.' );
+		it( 'should prefer explicit arguments, then caller properties, then the fallback.', () => new Promise( ( resolve, reject ) => {
+
+			const content =
+				`<robot xmlns:xacro="http://ros.org/wiki/xacro">
+					<xacro:arg name="color_name" default="blue"/>
+					<xacro:macro name="part" params="size:=^|\${scale * 2} label=^|'a=b c' color:=^|$(arg color_name)">
+						<item size="\${size}" label="\${label}" color="\${color}"/>
+					</xacro:macro>
+					<xacro:property name="scale" value="3"/>
+					<xacro:part/>
+					<xacro:property name="size" value="0"/>
+					<xacro:property name="label" value="inherited"/>
+					<xacro:part/>
+					<xacro:part size="9" label="explicit"/>
+				</robot>`;
+
+			const loader = new XacroLoader();
+			loader.parse(
+				content, res => {
+
+					const str = new XMLSerializer().serializeToString( res );
+					expect( unformat( str ) ).toEqual( unformat(
+						`<robot>
+							<item size="6" label="a=b c" color="blue"/>
+							<item size="0" label="inherited" color="blue"/>
+							<item size="9" label="explicit" color="blue"/>
+						</robot>`,
+					) );
+					resolve();
+
+				},
+				reject,
+			);
+
+		} ) );
 
 	} );
 
