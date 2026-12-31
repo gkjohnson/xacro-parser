@@ -672,6 +672,21 @@ describe( 'XacroLoader', () => {
 
 		} ) );
 
+		it( 'preserves spaces and signs in string expressions', async() => {
+
+			const content = `
+				<robot xmlns:xacro="http://ros.org/wiki/xacro">
+					<result name="\${'left arm' + ' right--arm'}" label="\${'a   b' + 'c++ d'}"/>
+				</robot>
+			`;
+			const loader = new XacroLoader();
+			const xml = await new Promise( ( resolve, reject ) => loader.parse( content, resolve, reject ) );
+			const result = xml.querySelector( 'result' );
+			expect( result.getAttribute( 'name' ) ).toBe( 'left arm right--arm' );
+			expect( result.getAttribute( 'label' ) ).toBe( 'a   bc++ d' );
+
+		} );
+
 		it( 'should correctly interpret negative numbers as numbers', () => new Promise( ( resolve, reject ) => {
 
 			const content =
