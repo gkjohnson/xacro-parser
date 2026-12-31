@@ -125,7 +125,6 @@ The same documentation is also available as markdown in [API.md](./API.md).
 ## Unimplemented Features
 
 - Macro argument pass-through using `param:=^|default` is not supported [#5](https://github.com/gkjohnson/xacro-parser/issues/5).
-- Calling macros with a dynamic name using the `<xacro:call macro="${var}"/>` syntax is not supported [#9](https://github.com/gkjohnson/xacro-parser/issues/9).
 - Include tag namespaces are not supported [#12](https://github.com/gkjohnson/xacro-parser/issues/12).
 
 ## Limitations
@@ -139,6 +138,10 @@ While the documentation for the xacro format is relatively complete there are so
 ## Default Parameter Value Assignment
 
 The xacro documentation on [default parameters](http://wiki.ros.org/xacro#Default_parameters) only mentions the `param:=default` syntax. However, examples in the wild such as [turtlebot_description](https://github.com/turtlebot/turtlebot/blob/melodic/turtlebot_description/urdf/stacks/hexagons.urdf.xacro#L13) appear to use `param=default`. This parser supports both syntaxes.
+
+## Dynamic Macro Names
+
+Use `<xacro:call macro="${var}"/>` to select a macro by name in the caller's scope. Other attributes and child blocks are passed to the selected macro. As in ROS Melodic, a user-defined macro named `call` takes precedence.
 
 ## Macro Property Scope
 
