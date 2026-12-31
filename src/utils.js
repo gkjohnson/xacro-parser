@@ -100,23 +100,24 @@ export function isNumber( str ) {
 
 }
 
+// Both passes must consume a whole quoted string before looking for operators.
+const quotedString = /('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)/;
+const unquotedToken = /[^\s()/*+\-%|!&='"`]+|\S/;
+const expressionTokens = new RegExp( `${ quotedString.source }|${ unquotedToken.source }`, 'gs' );
+const stringsOrSigns = new RegExp( `${ quotedString.source }|[-+]{2,}`, 'gs' );
+
 // TODO: this needs to tokenize numbers together
 export function tokenize( str ) {
 
-	// split text within quotes (', ", `) or operators
-	const regexp = /(('[^']*?')|("[^"]*?")|(`[^`]*?`)|([()/*+\-%|!&=]+?))/g;
-	return str
-		.replace( regexp, m => ` ${ m } ` )
-		.trim()
-		.split( /\s+/g );
+	return str.match( expressionTokens ) || [ '' ];
 
 }
 
 export function normalizeExpression( str ) {
 
-	// Remove any instances of "--" or "++" that might occur from negating a negative number
-	// by adding a space that are not in a string.
-	return str.replace( /[-+]{2,}/, val => {
+	return str.replace( stringsOrSigns, ( val, quoted ) => {
+
+		if ( quoted ) return quoted;
 
 		let positive = true;
 		for ( let i = 0, l = val.length; i < l; i ++ ) {
