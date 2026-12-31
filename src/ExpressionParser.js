@@ -100,4 +100,16 @@ export class ExpressionParser extends Parser {
 
 	}
 
+	parse( expression ) {
+
+		// expr-eval uses ^ for power; leave operators inside quoted strings untouched.
+		const normalizedExpression = expression.replace( /'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\*\*/g, token => {
+
+			return token === '**' ? '^' : token;
+
+		} );
+		return super.parse( normalizedExpression );
+
+	}
+
 }
