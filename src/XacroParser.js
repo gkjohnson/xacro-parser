@@ -415,7 +415,24 @@ export class XacroParser {
 
 				} else {
 
-					properties[ p ] = evaluateAttribute( macro.params[ p ].def, ogProperties );
+					let value = param.def;
+					if ( param.forward ) {
+
+						// Forward from the caller, before this macro's own arguments are bound.
+						const scope = Object.prototype.hasOwnProperty.call( ogProperties, p ) ? ogProperties : globalProperties;
+						if ( Object.prototype.hasOwnProperty.call( scope, p ) ) {
+
+							value = scope[ p ];
+
+						} else if ( value === null ) {
+
+							throw new Error( `XacroParser: Undefined property to forward: ${ p }` );
+
+						}
+
+					}
+
+					properties[ p ] = evaluateAttribute( value, ogProperties );
 
 				}
 
@@ -460,21 +477,19 @@ export class XacroParser {
 			// strip the asterisks
 			param = param.replace( /^\*{1,2}/g, '' );
 
-			// Check if a default value is provided (= or := syntax)
-			if ( /:?=/.test( param ) ) {
+			// Only consume the first assignment and an optional forwarding prefix (^ or ^|).
+			const assignment = param.match( /^(.+?):?=(\^\|?)?(.*)$/ );
+			if ( assignment ) {
 
-				const [ name, def ] = param.split( /:?=/ );
-
-				// TODO: Support caret and default syntax
-				if ( /^\^/.test( def ) || /\|/.test( def ) ) {
-
-					throw new Error( `XacroParser: ROS Jade pass-through notation not supported in macro defaults: ${ def }` );
-
-				}
-
+				const [ , name, forward, def ] = assignment;
 				obj.name = name;
+				obj.forward = !! forward;
 
-				if ( def.startsWith( '\'' ) && def.endsWith( '\'' ) ) {
+				if ( forward && def === '' ) {
+
+					obj.def = null;
+
+				} else if ( def.startsWith( '\'' ) && def.endsWith( '\'' ) ) {
 
 					// strip quotes from the default value if it happens to be a string like so:
 					// a:='0.0 1.0 2.0'
@@ -508,10 +523,10 @@ export class XacroParser {
 			const inputMap = {};
 			if ( params ) {
 
-				// find param definitions including string values like a:='0.0 1.0 2.0'
+				// Keep spaces inside quoted defaults, expressions and substitution arguments.
 				const inputs = params
 					.trim()
-					.match( /[^\s']+('[^']*')?/g )
+					.match( /(?:\${[^}]*}|\$\([^)]*\)|'[^']*'|[^\s'])+/g )
 					.map( s => parseMacroParam( s ) );
 				inputs.forEach( inp => {
 

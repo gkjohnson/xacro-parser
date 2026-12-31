@@ -1052,7 +1052,60 @@ describe( 'Basic Xacro Tests', () => {
 		),
 	);
 
-	it.todo( 'test_property_forwarding' );
+	it( 'test_property_forwarding', async() =>
+		runXacro(
+			`<a xmlns:xacro="http://www.ros.org/wiki/xacro">
+                <xacro:property name="x" value="outer"/>
+                <xacro:macro name="inner" params="x:=^ y:=^|\${x}"><v x="\${x}" y="\${y}"/></xacro:macro>
+                <xacro:macro name="caller" params="x"><xacro:inner x="explicit"/><xacro:inner/></xacro:macro>
+                <xacro:caller x="local"/>
+                <xacro:inner/>
+            </a>`,
+			res => {
+
+				expect( res ).toEqual( unformat( `
+                <a>
+                    <v x="explicit" y="local"/>
+                    <v x="local" y="local"/>
+                    <v x="outer" y="outer"/>
+                </a>
+            ` ) );
+
+			},
+		),
+	);
+
+	it( 'preserves empty forwarded values and literal quoted defaults', async() =>
+		runXacro(
+			`<a xmlns:xacro="http://www.ros.org/wiki/xacro">
+                <xacro:property name="x" value=""/>
+                <xacro:macro name="m" params="x:=^|fallback y:='^|literal' z:=^|''"><v x="\${x}" y="\${y}" z="\${z}"/></xacro:macro>
+                <xacro:m/>
+            </a>`,
+			res => {
+
+				expect( res ).toEqual( '<a><v x="" y="^|literal" z=""/></a>' );
+
+			},
+		),
+	);
+
+	it( 'rejects a missing forwarded property only when the macro is called', async() => {
+
+		const content =
+			`<a xmlns:xacro="http://www.ros.org/wiki/xacro">
+                <xacro:macro name="m" params="missing:=^"><v x="\${missing}"/></xacro:macro>
+                <xacro:m/>
+            </a>`;
+
+		await runXacro( content.replace( '<xacro:m/>', '<xacro:m missing="ok"/>' ), res => {
+
+			expect( res ).toEqual( '<a><v x="ok"/></a>' );
+
+		} );
+		await expect( runXacro( content, () => {} ) ).rejects.toThrow( /Undefined property to forward: missing/ );
+
+	} );
 
 	it( 'test_extension_in_expression', async() =>
 		runXacro(

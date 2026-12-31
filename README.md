@@ -124,7 +124,6 @@ The same documentation is also available as markdown in [API.md](./API.md).
 
 ## Unimplemented Features
 
-- Macro argument pass-through using `param:=^|default` is not supported [#5](https://github.com/gkjohnson/xacro-parser/issues/5).
 - Calling macros with a dynamic name using the `<xacro:call macro="${var}"/>` syntax is not supported [#9](https://github.com/gkjohnson/xacro-parser/issues/9).
 - Include tag namespaces are not supported [#12](https://github.com/gkjohnson/xacro-parser/issues/12).
 
